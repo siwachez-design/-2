@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>หน้าผู้จัด</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@700&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><div class="wrap">
+<h2>🛠 หน้าผู้จัด</h2><div id="msg" class="mu"></div><div id="ov" class="hide" onclick="this.classList.add('hide')" style="position:fixed;inset:0;z-index:50;background:#000d;display:flex;align-items:center;justify-content:center;padding:16px"><img id="ovi" alt="" style="max-width:100%;max-height:100%;border-radius:8px"></div>
+<section id="login"><label>รหัส PIN ผู้จัด</label><input id="pin" type="password"><button class="btn" onclick="enter()">เข้าสู่ระบบ</button></section>
+<section id="panel" class="hide">
+<div class="box"><b id="stat"></b><div class="mu sm">แตะที่นั่งว่าง = เพิ่มการจอง (กรอกชื่อ) · แตะที่นั่งที่จองแล้ว = ยกเลิก</div><div class="map" style="margin-top:8px"><div class="screen">SCREEN</div><div id="map"></div></div></div>
+<div class="box"><b>รายการจอง</b><div id="bl"></div></div>
+<div class="box"><b>ตั้งค่าหน้าเว็บ</b><br><label>โปสเตอร์</label><input type="file" id="pf" accept="image/*"><div id="ps" class="mu"></div>
+<label>QR รับเงิน (เช่น PromptPay)</label><input type="file" id="qf" accept="image/*"><div id="qs" class="mu"></div>
+<label>ชื่อโรงละคร</label><input id="e_venue"><label>ประเภท</label><input id="e_genre"><label>ชื่อเรื่อง</label><input id="e_title">
+<div class="g"><div><label>ความยาว</label><input id="e_dur"></div><div><label>เรท</label><input id="e_rate"></div></div>
+<label>กำกับ</label><input id="e_dir"><label>นำแสดง</label><input id="e_cast"><label>เรื่องย่อ</label><textarea id="e_desc" rows="4"></textarea>
+<label>ข้อความชำระเงิน/ติดต่อ (เช่น พร้อมเพย์ 08x-xxx-xxxx หรือ LINE: @xxx)</label><input id="e_contact">
+<div class="g"><div><label>ราคา VVIP</label><input id="e_vvip" type="number"></div><div><label>ราคา VIP</label><input id="e_vip" type="number"></div><div><label>ราคา Normal (หน้า)</label><input id="e_nf" type="number"></div><div><label>ราคา Rear (หลัง)</label><input id="e_rear" type="number"></div></div>
+<button class="btn" onclick="saveCfg()">บันทึกหน้าเว็บ</button> <span id="sv" class="mu"></span></div></section></div>
+<script src="shared.js"></script><script>
+let pin=sessionStorage.getItem('pin')||'',cfg=null,bk={};
+const F=['venue','genre','title','dur','rate','dir','cast','desc','contact'];
+async function enter(){pin=$('pin').value||pin;try{const d=await api('admin/list',null,pin);sessionStorage.setItem('pin',pin);cfg=d.cfg;bk=d.bookings;$('login').classList.add('hide');$('panel').classList.remove('hide');$('msg').textContent='';
+ F.forEach(k=>$('e_'+k).value=cfg[k]||'');Object.keys(Z).forEach(k=>$('e_'+k).value=cfg.prices[k]);draw()}catch(e){$('msg').textContent=e.status==401?'PIN ไม่ถูกต้อง (หรือยังไม่ได้ตั้ง ADMIN_PIN บน Netlify)':'เข้าสู่ระบบไม่สำเร็จ'}}
+async function refresh(){const d=await api('admin/list',null,pin);cfg=d.cfg;bk=d.bookings;draw()}
+function draw(){$('map').innerHTML=mapHtml(bk,new Set(),'cl',false);const ids=Object.keys(bk);
+ $('stat').textContent=`จองแล้ว ${ids.length}/${Object.keys(seatInfo).length} · รวม ฿${ids.reduce((s,i)=>s+bk[i].amt,0).toLocaleString()} · ชำระแล้ว ฿${ids.filter(i=>bk[i].paid).reduce((s,i)=>s+bk[i].amt,0).toLocaleString()}`;
+ $('bl').innerHTML=ids.sort((a,b)=>(bk[a].paid-bk[b].paid)||bk[b].t-bk[a].t).map(i=>`<div class="bk" style="flex-wrap:wrap"><span>${esc(seatInfo[i].l)} · ${esc(bk[i].name)} · <span class="mu">${esc(bk[i].code)}</span> <span class="pill ${bk[i].paid?'ok':''}">${bk[i].paid?'ตรวจแล้ว':'รอตรวจสลิป'}</span></span><span class="cb">${bk[i].slip?`<a style="color:var(--gold);cursor:pointer" onclick="slipOf('${esc(bk[i].code)}')">ดูสลิป</a>`:''}<label class="sm"><input type="checkbox" style="width:auto;margin:0" ${bk[i].paid?'checked':''} onchange="paid('${i}',this.checked)"> จ่ายแล้ว</label><a style="color:var(--red);cursor:pointer" onclick="delCode('${esc(bk[i].code)}','${esc(bk[i].name)}')">ลบ</a></span></div>`).join('')}
+async function slipOf(code){try{const d=await api('admin/slip?code='+encodeURIComponent(code),null,pin);if(!d.slip)return alert('ไม่พบสลิป');$('ovi').src=d.slip;$('ov').classList.remove('hide')}catch(e){alert('เปิดสลิปไม่สำเร็จ')}}
+async function delCode(code,name){if(!confirm('ลบการจองทั้งหมดของ '+name+' (รหัส '+code+') และคืนที่นั่ง?'))return;try{await api('admin/cancel',{code},pin);await refresh()}catch(e){alert('ลบไม่สำเร็จ')}}
+async function cl(id){try{if(bk[id]){if(confirm('ยกเลิกการจอง '+seatInfo[id].l+' ('+bk[id].name+')?'))await api('admin/cancel',{seat:id},pin)}
+ else{const n=prompt('ชื่อผู้จอง สำหรับที่นั่ง '+seatInfo[id].l);if(n)await api('admin/add',{seats:[id],name:n},pin)}await refresh()}catch(e){alert('ไม่สำเร็จ: '+e.message)}}
+async function paid(id,v){try{await api('admin/paid',{seat:id,paid:v},pin);await refresh()}catch(e){alert('ไม่สำเร็จ')}}
+let poster=null,qr=null;$('qf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{qr=await shrink(f,500,.85);$('qs').textContent='พร้อมบันทึก ✓ (กด "บันทึกหน้าเว็บ")'}catch(x){$('qs').textContent='อ่านรูปไม่ได้'}});$('pf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const w=Math.min(700,im.width),c=document.createElement('canvas');c.width=w;c.height=im.height*w/im.width;c.getContext('2d').drawImage(im,0,0,c.width,c.height);poster=c.toDataURL('image/jpeg',.8);$('ps').textContent='พร้อมบันทึก ✓ (กด "บันทึกหน้าเว็บ")'};im.src=URL.createObjectURL(f)});
+async function saveCfg(){const n={prices:{},poster:poster??cfg.poster,qr:qr??cfg.qr};F.forEach(k=>n[k]=$('e_'+k).value);Object.keys(Z).forEach(k=>n.prices[k]=+$('e_'+k).value||0);
+ try{await api('admin/config',{cfg:n},pin);$('sv').textContent='บันทึกแล้ว ✓';await refresh()}catch(e){$('sv').textContent='บันทึกไม่สำเร็จ'}}
+if(pin)enter();
+</script></body></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>จองที่นั่ง</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@700&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><div class="wrap">
+<nav><span class="brand" id="venue"></span><span><a onclick="go('home')">หน้าแรก</a><a onclick="go('seat')">เลือกที่นั่ง</a><a onclick="go('code')">รับรหัสจอง</a></span></nav>
+<div id="msg" class="mu"></div>
+<section id="home"><div class="poster"><div id="pz" class="ph">โปสเตอร์</div></div><p class="tag" id="genre"></p><h1 id="title"></h1>
+<p class="mu">ความยาว <b id="dur"></b> &nbsp; เรท <b id="rate"></b></p><p class="mu">กำกับ <b id="dir"></b></p><p class="mu">นำแสดง <b id="cast"></b></p><p id="desc"></p><div id="prices"></div><p><button class="btn" onclick="go('seat')">จองที่นั่ง</button></p></section>
+<section id="seat" class="hide"><h2>เลือกที่นั่ง</h2><div class="leg" id="leg"></div><div class="map"><div class="screen">SCREEN</div><div id="map"></div></div>
+<div class="bar"><div><div id="sum" class="mu">ยังไม่ได้เลือก</div><b id="tot"></b></div><button class="btn" id="nx" onclick="toForm()" disabled>ถัดไป</button></div></section>
+<section id="form" class="hide"><h2>ชำระเงินและแนบสลิป</h2><div class="box" id="fs"></div>
+<div class="box"><b>1. โอนเงิน</b><div id="qrw" style="text-align:center"></div><div id="pt" style="margin-top:6px;font-weight:600"></div></div>
+<div class="box" style="border-color:var(--gold)"><b style="color:var(--gold)">📝 กรุณาแจ้งในช่องโน้ตตอนโอนเงินว่าเลือกที่นั่งตรงไหน</b><div class="mu" style="margin-top:4px">ที่นั่งของคุณ: <b id="seatnote" style="color:var(--tx)"></b></div></div>
+<label>2. ชื่อผู้จอง</label><input id="nm" maxlength="40" placeholder="ชื่อ-นามสกุล">
+<label>3. แนบสลิปการโอนเงิน</label><input type="file" id="sf" accept="image/*"><img id="sp" alt="" class="hide" style="max-width:150px;border-radius:8px;margin:0 0 10px">
+<p class="mu sm">ที่นั่งจะล็อกเมื่อส่งสลิปสำเร็จ ผู้จัดจะตรวจยอดโอนอีกครั้ง หากไม่ตรงอาจถูกยกเลิกการจอง ถ้ามีคนส่งสลิปที่นั่งเดียวกันตัดหน้า ให้ติดต่อผู้จัดเพื่อขอคืนเงินหรือเปลี่ยนที่นั่ง</p>
+<button class="btn" id="ok" onclick="book()">ส่งสลิปและยืนยันการจอง</button></section>
+<section id="done" class="hide"><h2>จองสำเร็จ 🎭</h2><div class="box"><div class="mu" style="text-align:center">รหัสจองของคุณ</div><div class="code" id="dc"></div><div id="ds" class="mu" style="text-align:center"></div></div><p class="mu">ส่งสลิปแล้ว ที่นั่งถูกล็อกให้คุณ ผู้จัดจะตรวจสอบยอดโอนอีกครั้ง แคปหน้าจอรหัสนี้ไว้ และติดต่อผู้จัดได้ที่ช่องทางด้านล่าง</p><p id="ct" style="font-weight:600"></p></section>
+<section id="code" class="hide"><h2>ตรวจสอบรหัสจอง</h2><input id="cin" placeholder="กรอกรหัส 6 ตัว" style="text-transform:uppercase"><button class="btn" onclick="look()">ตรวจสอบ</button><div id="cres" class="box hide"></div></section>
+<p class="note">ที่นั่งจะถูกล็อกทันทีเมื่อจองสำเร็จ</p></div>
+<script src="shared.js"></script><script>
+let cfg=null,booked={},sel=new Set();
+let slip=null;
+async function toForm(){await load();if(!sel.size){$('msg').textContent='ที่นั่งที่เลือกถูกจองไปแล้ว กรุณาเลือกใหม่';go('seat');return}$('msg').textContent='';go('form')}
+document.addEventListener('change',async e=>{if(e.target.id!='sf')return;const f=e.target.files[0];if(!f)return;try{slip=await shrink(f,900,.7);$('sp').src=slip;$('sp').classList.remove('hide')}catch(x){slip=null;$('msg').textContent='อ่านรูปสลิปไม่ได้'}});
+function go(v){['home','seat','form','done','code'].forEach(s=>$(s).classList.toggle('hide',s!=v));if(v=='form')fillForm();scrollTo(0,0)}
+function renderCfg(){['venue','genre','title','dur','rate','dir','cast','desc'].forEach(k=>$(k).textContent=cfg[k]);document.title=cfg.title+' – จองที่นั่ง';posterEl(cfg);
+ const cnt={};Object.values(seatInfo).forEach(s=>cnt[s.z]=(cnt[s.z]||0)+1);
+ $('prices').innerHTML=Object.keys(Z).map(k=>`<div class="row"><i class="dot" style="background:${Z[k][1]}"></i><span class="n">${Z[k][0]}</span><span class="mu">${cnt[k]} ที่นั่ง</span><span class="p">฿${(+cfg.prices[k]).toLocaleString()}</span></div>`).join('');
+ $('leg').innerHTML=Object.keys(Z).map(k=>`<span><i style="background:${Z[k][1]}"></i>${Z[k][0].split(' ')[0]} ฿${cfg.prices[k]}</span>`).join('')+'<span><i style="background:#555"></i>จองแล้ว</span><span><i style="background:#fff"></i>ที่เลือก</span>';
+ const t=cfg.contact||'';['ct','pt'].forEach(i=>{const c=$(i);c.textContent='';if(t.startsWith('https://')){const a=document.createElement('a');a.href=t;a.textContent=t;a.style.color='var(--gold)';c.appendChild(a)}else c.textContent=t});
+ $('qrw').innerHTML=cfg.qr&&cfg.qr.startsWith('data:image/')?'<img alt="QR" style="max-width:220px;width:100%;border-radius:10px;background:#fff;padding:6px" src="'+cfg.qr+'">':''}
+const tot=a=>a.reduce((s,i)=>s+priceOf(cfg,i),0);
+function renderMap(){if(!cfg)return;$('map').innerHTML=mapHtml(booked,sel,'tog',true);const a=[...sel];
+ $('sum').textContent=a.length?a.map(i=>seatInfo[i].l).join(', '):'ยังไม่ได้เลือก';$('tot').textContent=a.length?`${a.length} ที่นั่ง · ฿${tot(a).toLocaleString()}`:'';$('nx').disabled=!a.length}
+function tog(id){if(booked[id])return;sel.has(id)?sel.delete(id):sel.add(id);if(sel.size>10){sel.delete(id);$('msg').textContent='จองได้ครั้งละไม่เกิน 10 ที่นั่ง'}renderMap()}
+function fillForm(){const a=[...sel];$('seatnote').textContent=a.map(i=>seatInfo[i].l).join(', ');$('fs').innerHTML=a.map(i=>`<div class="bk"><span>${esc(seatInfo[i].l)}</span><span>฿${priceOf(cfg,i)}</span></div>`).join('')+`<div class="bk"><b>รวม</b><b>฿${tot(a).toLocaleString()}</b></div>`}
+async function load(){try{const d=await api('state');cfg=d.cfg;booked=d.booked;[...sel].forEach(i=>booked[i]&&sel.delete(i));renderCfg();renderMap()}catch(e){$('msg').textContent='โหลดข้อมูลไม่สำเร็จ'}}
+async function book(){const name=$('nm').value.trim();if(!name){alert('กรุณากรอกชื่อ');return}if(!slip){alert('กรุณาแนบสลิปการโอนเงิน');return}$('ok').disabled=true;
+ try{const d=await api('book',{seats:[...sel],name,slip});$('dc').textContent=d.code;$('ds').textContent=d.seats.map(i=>seatInfo[i].l).join(', ');sel.clear();slip=null;$('sp').classList.add('hide');$('sf').value='';await load();go('done')}
+ catch(e){$('msg').textContent=e.message=='taken'?'ขออภัย ที่นั่งนี้ถูกคนอื่นส่งสลิปตัดหน้าไปแล้ว กรุณาติดต่อผู้จัดเพื่อขอคืนเงินหรือเปลี่ยนที่นั่ง':'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง (ถ้าโอนแล้ว ติดต่อผู้จัดได้)';await load();go(e.message=='taken'?'seat':'form')}
+ $('ok').disabled=false}
+async function look(){const r=$('cres');r.classList.remove('hide');try{const d=await api('lookup?code='+encodeURIComponent($('cin').value.trim()));
+ r.innerHTML=d.found.length?`<b>${esc(d.found[0].name)}</b><div class="mu">${d.found.map(b=>esc(seatInfo[b.seat]?.l)).join(', ')}</div><b>฿${d.found.reduce((s,b)=>s+b.amt,0).toLocaleString()}</b> <span class="pill ${d.found[0].paid?'ok':''}">${d.found[0].paid?'ตรวจสลิปแล้ว':'รอผู้จัดตรวจสลิป'}</span>`:'ไม่พบรหัสนี้'}catch(e){r.textContent='ตรวจสอบไม่สำเร็จ'}}
+load();setInterval(()=>{if(!document.hidden)load()},15000);
+</script></body></html>
